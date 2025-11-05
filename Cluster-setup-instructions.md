@@ -2,13 +2,13 @@
 
 This document outlines the setup for a high-speed local development environment. The goal is to achieve **hot-reloading**, where changes made to the local Python source code are reflected instantly in the application running inside Kubernetes, bypassing the standard `git push` $\rightarrow$ CI/CD $\rightarrow$ Docker build $\rightarrow$ `kubectl apply` cycle.
 
-### 1.1 What: The Goal
+### 1.1. What: The Goal
 
 The primary objective is to create a development feedback loop that is measured in seconds, not minutes. This setup allows you-the developer-to run the application within a realistic Kubernetes (Minikube) environment while still using your local code editor, with changes automatically reloaded by the server inside the pod.
 
 This environment is **completely isolated** from the `test` and `prod` environments. It uses a dedicated deployment and direct port-forwarding, ensuring your development work does not interfere with other environments sharing the same cluster.
 
-### 1.2 Why: The Mechanism
+### 1.2. Why: The Mechanism
 
 This workflow functions by creating a "bridge" between your local filesystem and the container running inside the `minikube` pod. It relies on three core components:
 
@@ -22,11 +22,11 @@ This workflow functions by creating a "bridge" between your local filesystem and
 
 3.  **`kubectl port-forward`**: This command creates a direct, private network tunnel from your local machine's `localhost:8080` to the specific `scalable-app-dev` pod's port `5000`. This bypasses all Kubernetes service discovery and networking (like `Service` or `Ingress`), giving you direct access to the debug pod.
 
-### 1.3 How: Step-by-Step Workflow
+### 1.3.How: Step-by-Step Workflow
 
 Follow these steps to run the hot-reloading development environment.
 
-#### 1\. Key Components (The "What to Make")
+#### 1.3.1. Key Components (The "What to Make")
 
 Ensure you have a dedicated "dev" deployment manifest. Create this file at `k8s/dev/deployment-dev.yaml`:
 
@@ -69,7 +69,7 @@ spec:
           type: Directory
 ```
 
-#### 2\. Start the File Sync (Terminal 1)
+#### 1.3.2. Start the File Sync (Terminal 1)
 
 Open your first terminal. Run `minikube mount` to connect your local project directory to the `hostPath` specified in the YAML file.
 
@@ -81,7 +81,7 @@ Open your first terminal. Run `minikube mount` to connect your local project dir
 minikube mount .:/data/my-project
 ```
 
-#### 3\. Run the Dev Pod & Port-Forward (Terminal 2)
+#### 1.3.3. Run the Dev Pod & Port-Forward (Terminal 2)
 
 Open a second terminal to manage the Kubernetes resources.
 
@@ -99,7 +99,7 @@ Open a second terminal to manage the Kubernetes resources.
     kubectl port-forward deployment/scalable-app-dev 8080:5000 -n test
     ```
 
-#### 4\. Develop
+#### 1.3.4. Develop
 
 You are now set up:
 
@@ -110,13 +110,13 @@ You are now set up:
   * Refresh your browser. Your code changes will be live.
 
 
-## 2\. Multi-Environment Deployment (Test & Prod)
+## 2. Multi-Environment Deployment (Test & Prod)
 
 This project doesn't just run one application; it simulates a multi-environment (Test and Production) setup within the single Minikube cluster. This allows us to validate changes in a 'test' environment before "promoting" a new image to 'prod', all on a local machine.
 
 The `dev` environment (Chapter 7) is for hot-reloading. The `test` and `prod` environments are for simulating a real-world deployment pipeline.
 
-### 2.1 Architecture: Isolated Resources, Shared Entrypoint
+### 2.1. Architecture: Isolated Resources, Shared Entrypoint
 
 The setup relies on **resource isolation** and a **shared ingress controller**:
 
@@ -135,11 +135,11 @@ The setup relies on **resource isolation** and a **shared ingress controller**:
       * A request for `http://test.scalable-app.local` is routed to the `test` Service.
       * A request for `http://prod.scalable-app.local` is routed to the `prod` Service.
 
-### 2.2 Production Manifests (What was done)
+### 2.2. Production Manifests (What was done)
 
 To create the `prod` environment, we duplicated the `test` manifests and modified their `name` and `host` fields. These files should be placed in a structure like `k8s/prod/`.
 
-### 8.3 Setup for a New Developer
+### 2.3. Setup for a New Developer
 
 Here is the complete workflow to get *both* the `test` and `prod` environments running.
 
@@ -187,7 +187,7 @@ Here is the complete workflow to get *both* the `test` and `prod` environments r
     kubectl apply -f k8s/prod/
     ```
 
-### 8.4 Verification
+### 2.4. Verification
 
 You can now access both environments from your browser:
 
