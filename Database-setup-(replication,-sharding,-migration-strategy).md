@@ -1,4 +1,4 @@
-# 🗄️ Database Setup — Replication, Sharding & Migration Strategy
+# Database Setup — Replication, Sharding & Migration Strategy
 
 This page describes the database architecture, sharding configuration, and the schema migration process implemented in our project.  
 Our setup aims to demonstrate **scalable data management**, **availability through replication**, and **smooth schema evolution** with zero downtime.
@@ -27,7 +27,7 @@ All data writes and reads go through the `mongos` router, ensuring transparent s
 
 ## 2. Replication & Sharding Architecture
 
-### 🧩 Replica Sets
+### Replica Sets
 Each shard is configured as a **replica set** with:
 - 1 Primary node (handles writes)
 - 1 Secondary node (read replica / failover)
@@ -37,7 +37,7 @@ This configuration provides:
 - **Read scalability**: optional read preference towards secondaries
 - **Data durability**: all writes are replicated across nodes
 
-### ⚙️ Sharding
+### Sharding
 MongoDB is configured for **horizontal sharding** to scale data distribution.
 
 | Component | Role |
@@ -83,7 +83,7 @@ kubectl exec -it deploy/mongos -n test -- mongosh --eval "sh.status()"
 
 While production systems often use tools like **MongoDB Migrate** or **Liquibase**, our project includes a **simplified in-app migration mechanism** to demonstrate the concept without requiring external pipelines.
 
-### 🔧 Principle
+### Principle
 
 The migration logic is built directly into the **Flask web application**, under the `/run_migration` endpoint.
 
