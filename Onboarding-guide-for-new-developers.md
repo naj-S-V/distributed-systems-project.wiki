@@ -1,119 +1,142 @@
-## 1. Objectif du Projet
-L'objectif est de construire une application web **Flask** (Python) pour le cours de Systèmes Distribués. L'accent est mis sur la scalabilité, la résilience et les bonnes pratiques de déploiement. Pour cela, nous simulons un environnement de production complet (`dev`, `test`, `prod`) au sein d'un cluster Kubernetes local (Minikube).
+## 1.Development Philosophy 
 
-## 2. Stack Technique
+Our project uses a "Git-centric" workflow. This means:
 
-Votre environnement local fera tourner l'ensemble de la stack de production :
+  * **You WILL NOT run Kubernetes** (`minikube`, `kubectl`, `helm`) on your local machine.
+  * **You WILL use Docker Compose** to run lightweight, local-only instances of MongoDB and Redis.
+  * **All deployments** to our `dev`, `test`, and `prod` clusters are handled automatically by **CI/CD (GitHub Actions)** when you open and merge Pull Requests.
 
-  * **Cluster :** Minikube (Kubernetes)
-  * **Application :** Flask (Python)
-  * **Base de Données :** **MongoDB**. Nous le déployons via le **MongoDB Community Operator** pour gérer des instances complexes (répliquées et shardées). #TODO Vérifier
-  * **Cache :** **Redis** avec **Redis Sentinel**. Cela nous fournit une couche de cache répliquée (Primaire-Replica) et hautement disponible (HA). #TODO Vérifier
-  * **Déploiement (Cache) :** Helm (via le chart Bitnami) #TODO Vérifier
+Your job is to write great code, run tests locally, and push to GitHub. The pipeline handles the rest.
 
-## 3. Philosophie des Environnements
+## 2. Prerequisites
 
-Nous isolons tout en utilisant des **Namespaces Kubernetes** (`dev`, `test`, `prod`, `mongodb`).
+Before you begin, please ensure you have the following tools installed and working on your system.
 
-  * **`dev` :** Votre bac à sable personnel pour le **hot-reloading**. Les modifications de votre code local sont instantanées dans le cluster sans build Docker ni `git push`.
-  * **`test` / `prod` :** Simulent un pipeline CI/CD. Déployer ici se fait via des images Docker versionnées pour valider le processus de "mise en production".
+  * **Git**
+      * **Purpose:** For cloning the repository and managing your code.
+      * **Install Guide:** [git-scm.com/book/en/v2/Getting-Started-Installing-Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
+  * **Python 3.10+**
+      * **Purpose:** The runtime for our Flask application.
+      * **Recommendation:** We strongly recommend using [pyenv](https://github.com/pyenv/pyenv) to manage your Python versions.
+  * **Poetry**
+      * **Purpose:** Our dependency manager. It handles the virtual environment and package installation.
+      * **Install Guide:** [python-poetry.org/docs/\#installation](https://www.google.com/search?q=https://python-poetry.org/docs/%23installation)
+  * **Docker & Docker Compose**
+      * **Purpose:** Used to run our local database (MongoDB) and cache (Redis).
+      * **Install Guide:** [docs.docker.com/desktop/](https://docs.docker.com/desktop/) (Docker Desktop includes Docker Compose).
 
------
+## 3\. Local Environment Setup
 
-## 4. Configuration Initiale (À faire une seule fois)
+Follow these steps to get the application running on your machine.
 
-Ces étapes préparent votre cluster Minikube avec toutes les dépendances (BDD, cache).
-
-### 4.1. Démarrer Minikube et créer les Namespaces
-
-Assurez-vous que Minikube dispose de ressources suffisantes pour faire tourner nos bases de données.
-
-```bash
-# 8Go de RAM et 4 CPUs est un minimum confortable
-minikube start --memory 8192 --cpus 4 #TODO vérifier
-minikube start
-```
+### Step 1: Clone the Repository
 
 ```bash
-kubectl create ns dev
-kubectl create ns test
-kubectl create ns prod
-kubectl create ns mongodb
+# Clone the project to your local machine
+git clone https://github.com/naj-S-V/distributed-systems-project.git
+
+# Navigate into the project directory
+cd distributed-systems-project
 ```
 
-### 4.2. Déployer la Base de Données (MongoDB) #TODO vérifier
+### Step 2: Install Dependencies
 
-Nous utilisons l'opérateur MongoDB pour gérer nos déploiements.
-
-1.  **Installer l'Opérateur** (il s'exécute dans le namespace `mongodb`) :
-
-    ```bash
-    # 1. Apprendre à Kubernetes ce qu'est un "MongoDBCommunity"
-    kubectl apply -f https://raw.githubusercontent.com/mongodb/mongodb-enterprise-kubernetes/main/deploy/crds.yaml
-
-    # 2. Déployer l'opérateur et ses permissions
-    kubectl apply -f https://raw.githubusercontent.com/mongodb/mongodb-enterprise-kubernetes/main/deploy/rbac.yaml -n mongodb
-    kubectl apply -f https://raw.githubusercontent.com/mongodb/mongodb-enterprise-kubernetes/main/deploy/operator.yaml -n mongodb
-
-    # 3. Vérifier qu'il tourne (attendre le statut Running)
-    kubectl get pod -n mongodb -w
-    ```
-
-2.  **Créer les Secrets Admin** (un par environnement) :
-    *(Remplacez `VOTRE_MOT_DE_PASSE` par un mot de passe sécurisé)*
-
-    ```bash
-    kubectl create secret generic mongo-admin-secret-dev --from-literal=username=admin --from-literal=password='VOTRE_MOT_DE_PASSE' -n dev
-    kubectl create secret generic mongo-admin-secret-test --from-literal=username=admin --from-literal=password='VOTRE_MOT_DE_PASSE' -n test
-    kubectl create secret generic mongo-admin-secret-prod --from-literal=username=admin --from-literal=password='VOTRE_MOT_DE_PASSE' -n prod
-    ```
-
-3.  **Déployer les Bases de Données** :
-    Appliquez les manifestes (présents dans `k8s/database/`) pour chaque environnement. L'opérateur s'occupera de tout créer.
-
-      * `mongo-dev.yaml` (1 pod, léger)
-      * `mongo-test.yaml` (1 pod, léger)
-      * `mongo-prod.yaml` (4 pods, **shardé** pour répondre aux exigences du projet)
-
-    <!-- end list -->
-
-    ```bash
-    kubectl apply -f k8s/database/mongo-dev.yaml
-    kubectl apply -f k8s/database/mongo-test.yaml
-    kubectl apply -f k8s/database/mongo-prod.yaml
-    ```
-
-    Laissez 5-10 minutes à l'opérateur pour tout provisionner. Vérifiez avec `kubectl get pods -n prod`.
-
-### 4.3. Déployer le Cache (Redis) #TODO Vérifier
-
-Nous utilisons Helm pour installer un cluster Redis répliqué avec Sentinel.
+Poetry will create a virtual environment (`.venv`) in the project folder and install all required Python packages.
 
 ```bash
-# 1. Ajouter le catalogue d'applications de Bitnami
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-
-# 2. Installer Redis (1 Primaire, 2 Replicas, 3 Sentinels)
-helm install my-redis bitnami/redis \
-  --set sentinel.enabled=true \
-  --set sentinel.quorum=2 \
-  --set replica.replicaCount=2 \
-  --set auth.enabled=false # (Pas de mot de passe pour simplifier le dev)
+# This reads the poetry.lock file and installs everything
+poetry install
 ```
 
------
+### Step 3: Configure Environment Variables
 
-## 5. Démarrer le Développement (Workflow Quotidien)
+We use a `.env` file to store local configuration (like database passwords), which is ignored by Git.
 
-Votre infrastructure (BDD et cache) est maintenant prête. Pour commencer à coder sur l'application Flask, vous devez lancer l'environnement `dev`. #TODO vérifier
+```bash
+# Copy the example file to create your local .env file
+cp .env.example .env
+```
 
-Le guide complet pour :
+> **Note:** The default values in `.env.example` are already configured to connect to the Docker Compose services you're about to start. You shouldn't need to change anything.
 
-1.  **Lancer l'environnement `dev` (hot-reloading)**
-2.  **Déployer une image sur `test` et `prod`**
+### Step 4: Start Local Backing Services
 
-...se trouve sur la page dédiée du wiki :
-**➡️ [Consulter le guide : Cluster setup instructions](https://github.com/naj-S-V/distributed-systems-project/wiki/Cluster-setup-instructions)**
+This command will start MongoDB and Redis in the background.
 
-Ce guide vous expliquera comment utiliser `minikube mount` et `kubectl port-forward` pour obtenir un feedback instantané lors de vos modifications de code.
+```bash
+# Start the services in detached mode
+docker-compose up -d
+```
+
+You can check that they are running with `docker-compose ps`.
+
+### Step 5: Run the Flask Application
+
+Now you're ready to start the app\!
+
+```bash
+# 'poetry run' executes the command inside the virtual environment
+# The --debug flag enables hot-reloading
+poetry run flask run --debug
+```
+
+Your application is now running\! You can access it at **`http://localhost:5000`**. Any changes you make to the Python code will automatically restart the server.
+
+## 4\. How to Run Tests
+
+Before pushing your code, you must run the test suite. Our tests also connect to the local Docker Compose services.
+
+```bash
+# This will discover and run all tests in the 'tests/' directory
+poetry run pytest
+```
+
+## 5\. Contribution Workflow (CI/CD)
+
+Here is the day-to-day process for adding a new feature.
+
+### Step 1: Create a Feature Branch
+
+Always start new work from an up-to-date `main` branch.
+
+```bash
+# Get the latest code
+git checkout main
+git pull origin main
+
+# Create your new branch
+git checkout -b feature/my-new-feature
+```
+
+### Step 2: Code and Test
+
+1.  Make your code changes. Your local server (`flask run --debug`) will hot-reload so you can test manually in your browser.
+2.  Add or update tests in the `tests/` directory.
+3.  Run the tests locally to confirm everything passes:
+    ```bash
+    poetry run pytest
+    ```
+
+### Step 3: Push and Open a Pull Request (PR)
+
+Once your feature is complete and tests are passing, push your branch to GitHub.
+
+```bash
+# Push your branch to the remote repository
+git push origin feature/my-new-feature
+```
+
+After pushing, go to the GitHub repository page. You will see a prompt to **"Open a Pull Request"** for your new branch. Please target the `main` branch.
+
+### Step 4: CI Pipeline & Code Review
+
+When you open a PR, our GitHub Actions pipeline will automatically:
+
+1.  **Run Linters & Tests:** Ensure code quality and that all tests pass in a clean environment.
+2.  **(Optional) Deploy a Preview:** It may build a Docker image of your branch and deploy it to our `dev` cluster. A link will be posted as a comment in your PR.
+
+A teammate will review your code. Once your PR is approved and all checks are green, it will be merged.
+
+### Step 5: Merging
+
+Merging your PR into `main` automatically triggers our **CD (Continuous Deployment)** pipeline, which will deploy your changes to the `test` and/or `prod` environments.
