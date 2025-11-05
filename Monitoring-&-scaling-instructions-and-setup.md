@@ -1,4 +1,4 @@
-# 📊 Monitoring & Scaling — Instructions and Setup
+# Monitoring & Scaling — Instructions and Setup
 
 This page describes how monitoring and scaling are implemented in the project’s Kubernetes infrastructure.  
 The setup focuses on **observability**, **real-time system metrics**, and **resource scaling** in a local Minikube cluster.
@@ -26,7 +26,7 @@ For this project, we use:
 The **Metrics Server** is required to gather CPU and memory usage from each pod and node in the cluster.  
 It is lightweight and fully compatible with Minikube.
 
-### ✅ Installation
+### Installation
 Run the following command once inside your Minikube cluster:
 
 ```bash
@@ -50,7 +50,7 @@ metrics-server    1/1     1            1           1m
 
 Minikube provides a built-in **Kubernetes Dashboard** with integrated metrics (once the Metrics Server is enabled).
 
-### ▶️ Start the Dashboard
+### Start the Dashboard
 ```bash
 minikube dashboard
 ```
@@ -101,7 +101,7 @@ These metrics come directly from the Metrics Server and are updated in real time
 
 ## 5. Scaling the Application
 
-### 🧩 Manual Scaling
+### Manual Scaling
 
 To manually scale the number of pods for your deployment:
 
@@ -122,7 +122,7 @@ scalable-app-6b8b6b4c6f-6p2f9   1/1     Running   0          2m
 scalable-app-6b8b6b4c6f-7p8gr   1/1     Running   0          2m
 ```
 
-### 🧠 Why This Matters
+### Why This Matters
 Scaling ensures:
 - Load balancing across pods
 - Redundancy and availability
