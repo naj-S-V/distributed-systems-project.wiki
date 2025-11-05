@@ -1,7 +1,7 @@
 ## 1. Objectif du Projet
 L'objectif est de construire une application web **Flask** (Python) pour le cours de Systèmes Distribués. L'accent est mis sur la scalabilité, la résilience et les bonnes pratiques de déploiement. Pour cela, nous simulons un environnement de production complet (`dev`, `test`, `prod`) au sein d'un cluster Kubernetes local (Minikube).
 
-## Stack Technique
+## 2. Stack Technique
 
 Votre environnement local fera tourner l'ensemble de la stack de production :
 
@@ -24,7 +24,7 @@ Nous isolons tout en utilisant des **Namespaces Kubernetes** (`dev`, `test`, `pr
 
 Ces étapes préparent votre cluster Minikube avec toutes les dépendances (BDD, cache).
 
-### Démarrer Minikube et créer les Namespaces
+### 4.1. Démarrer Minikube et créer les Namespaces
 
 Assurez-vous que Minikube dispose de ressources suffisantes pour faire tourner nos bases de données.
 
@@ -41,7 +41,7 @@ kubectl create ns prod
 kubectl create ns mongodb
 ```
 
-### Déployer la Base de Données (MongoDB) #TODO vérifier
+### 4.2. Déployer la Base de Données (MongoDB) #TODO vérifier
 
 Nous utilisons l'opérateur MongoDB pour gérer nos déploiements.
 
@@ -85,7 +85,7 @@ Nous utilisons l'opérateur MongoDB pour gérer nos déploiements.
 
     Laissez 5-10 minutes à l'opérateur pour tout provisionner. Vérifiez avec `kubectl get pods -n prod`.
 
-### Déployer le Cache (Redis) #TODO Vérifier
+### 4.3. Déployer le Cache (Redis) #TODO Vérifier
 
 Nous utilisons Helm pour installer un cluster Redis répliqué avec Sentinel.
 
@@ -104,7 +104,7 @@ helm install my-redis bitnami/redis \
 
 -----
 
-## Démarrer le Développement (Workflow Quotidien)
+## 5. Démarrer le Développement (Workflow Quotidien)
 
 Votre infrastructure (BDD et cache) est maintenant prête. Pour commencer à coder sur l'application Flask, vous devez lancer l'environnement `dev`. #TODO vérifier
 
