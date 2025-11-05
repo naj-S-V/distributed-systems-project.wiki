@@ -84,7 +84,7 @@ You can now access both environments from your browser:
   * **Test:** `http://test.scalable-app.local` (Routes to `test` pods)
   * **Prod:** `http://prod.scalable-app.local` (Routes to `prod` pods)
 
-To promote a change, you would build a new image and update the `prod` deployment:
+To promote a change, you would build a new image and update the `prod` deployment. To do it you need to change the `build-16` with the version of your image:
 
 ```powershell
 kubectl set image deployment/scalable-app scalable-app=najsv98/scalable-app:build-16 -n prod
