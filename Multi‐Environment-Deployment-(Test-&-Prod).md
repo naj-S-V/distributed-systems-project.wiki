@@ -2,6 +2,8 @@ This project doesn't just run one application; it simulates a multi-environment 
 
 The `dev` environment (Chapter 7) is for hot-reloading. The `test` and `prod` environments are for simulating a real-world deployment pipeline.
 
+---
+
 ### Architecture: Isolated Resources, Shared Entrypoint
 
 The setup relies on **resource isolation** and a **shared ingress controller**:
@@ -20,8 +22,9 @@ The setup relies on **resource isolation** and a **shared ingress controller**:
 
       * A request for `http://test.scalable-app.local` is routed to the `test` Service.
       * A request for `http://prod.scalable-app.local` is routed to the `prod` Service.
+---
 
-### 8.2 Production Manifests (What was done)
+### Production Manifests (What was done)
 
 To create the `prod` environment, we duplicated the `test` manifests and modified their `name` and `host` fields. These files should be placed in a structure like `k8s/prod/`.
 
@@ -72,6 +75,7 @@ Here is the complete workflow to get *both* the `test` and `prod` environments r
     kubectl apply -f k8s/test/
     kubectl apply -f k8s/prod/
     ```
+---
 
 ### Verification
 
